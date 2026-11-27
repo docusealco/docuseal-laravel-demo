@@ -1,0 +1,25 @@
+@switch($status)
+  @case('completed')
+    <span class="inline-flex items-center rounded-full bg-black px-2.5 py-1 text-xs font-medium text-white">Signed</span>
+    @if ($completedAt ?? null)
+      <span class="ml-1.5 hidden text-sm whitespace-nowrap text-neutral-500 lg:inline">{{ $completedAt->format('M j, g:i A') }}</span>
+    @endif
+    @break
+  @case('draft')
+    <span class="inline-flex items-center rounded-full border border-dashed border-neutral-400 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-neutral-600">Draft</span>
+    @break
+  @case('expired')
+    <span class="inline-flex items-center rounded-full border border-neutral-300 bg-neutral-100 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-neutral-600">Expired</span>
+    @break
+  @case('declined')
+    <span class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-red-700">Declined</span>
+    @break
+  @case('started')
+    <span class="inline-flex items-center rounded-full border border-neutral-950 px-2.5 py-1 text-xs font-medium whitespace-nowrap">Started</span>
+    @break
+  @case('opened')
+    <span class="inline-flex items-center rounded-full border border-neutral-950 px-2.5 py-1 text-xs font-medium whitespace-nowrap">Opened</span>
+    @break
+  @default
+    <span class="inline-flex items-center rounded-full border border-neutral-300 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-neutral-600">Awaiting signature</span>
+@endswitch
