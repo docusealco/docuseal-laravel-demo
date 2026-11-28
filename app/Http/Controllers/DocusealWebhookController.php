@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DocusealSubmission;
 use App\Models\DocusealSubmitter;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -33,13 +32,32 @@ class DocusealWebhookController extends Controller
 
     private function expireSubmission(Request $request): void
     {
-        DocusealSubmission::firstWhere('docuseal_id', $request->integer('data.id'))
-            ?->update(['expired_at' => $this->timestamp($request, 'data.expire_at')]);
+        $externalIds = collect($request->array('data.submitters'))
+            ->filter(fn ($submitter) => is_array($submitter))
+            ->pluck('external_id')
+            ->filter(fn ($externalId) => is_string($externalId) && $externalId !== '')
+            ->values();
+
+        $submission = DocusealSubmitter::whereIn('external_id', $externalIds)->first()?->docusealSubmission;
+
+        if (! $submission || (string) $submission->docuseal_id !== (string) $request->input('data.id')) {
+            return;
+        }
+
+        $submission->update(['expired_at' => $this->timestamp($request, 'data.expire_at')]);
     }
 
     private function recordSubmitterEvent(Request $request, string $column): void
     {
-        $submitter = DocusealSubmitter::firstWhere('docuseal_id', $request->integer('data.id'));
+        $externalId = $request->input('data.external_id');
+
+        if (! is_string($externalId) || $externalId === '') {
+            return;
+        }
+
+        $submitter = DocusealSubmitter::where('external_id', $externalId)
+            ->where('docuseal_id', $request->integer('data.id'))
+            ->first();
 
         if (! $submitter || $submitter->$column) {
             return;

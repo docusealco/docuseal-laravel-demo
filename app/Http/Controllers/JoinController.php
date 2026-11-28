@@ -32,7 +32,7 @@ class JoinController extends Controller
 
         try {
             $submission = $docuseal->createSubmission($event->docusealTemplate, [
-                [...$attendee, 'values' => ['Full Name' => $attendee['name']]],
+                [...$attendee, 'values' => ['Full Name' => $attendee['name']], 'metadata' => ['event_id' => $event->id]],
             ]);
         } catch (ApiException $e) {
             report($e);

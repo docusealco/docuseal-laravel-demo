@@ -24,8 +24,6 @@ class Docuseal
 
     private const int EXPIRES_IN_MONTHS = 1;
 
-    private const int EXTERNAL_ID_LENGTH = 14;
-
     private Api $api;
 
     public function __construct(
@@ -98,7 +96,7 @@ class Docuseal
     public function createTemplate(Account $account, array $files, ?string $name = null, bool $reusable = true): DocusealTemplate
     {
         $name ??= pathinfo($files[0]->getClientOriginalName(), PATHINFO_FILENAME);
-        $externalId = Str::random(self::EXTERNAL_ID_LENGTH);
+        $externalId = (string) Str::uuid();
 
         $template = $this->api()->createTemplateFromPdf([
             'name' => $name,
@@ -134,7 +132,7 @@ class Docuseal
     public function createSubmission(DocusealTemplate $template, array $submitters, bool $sendEmail = false, ?array $message = null): DocusealSubmission
     {
         $submitters = array_map(
-            fn (array $submitter) => [...$submitter, 'external_id' => Str::random(self::EXTERNAL_ID_LENGTH)],
+            fn (array $submitter) => [...$submitter, 'external_id' => (string) Str::uuid()],
             $submitters,
         );
 
