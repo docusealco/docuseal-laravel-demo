@@ -3,15 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\DocusealSubmitter;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class SignController extends Controller
 {
-    public function show(string $slug)
+    public function __invoke(Request $request, DocusealSubmitter $submitter): View
     {
-        $submitter = DocusealSubmitter::where('slug', $slug)->firstOrFail();
-        $submission = $submitter->docusealSubmission;
-        $event = $submitter->attendee?->event;
-
-        return view('sign.show', compact('submitter', 'submission', 'event'));
+        return view('sign.show', [
+            'submitter' => $submitter,
+            'submission' => $submitter->docusealSubmission,
+            'event' => $submitter->attendee?->event,
+            'completed' => $submitter->isCompleted() || $request->has('completed'),
+        ]);
     }
 }

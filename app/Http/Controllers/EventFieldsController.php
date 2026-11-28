@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\DocusealUtils;
+use App\Models\Event;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class EventFieldsController extends Controller
 {
-    public function show(Request $request, string $eventId)
+    public function __invoke(Request $request, Event $event): View|RedirectResponse
     {
-        $event = $this->find(current_account()->events()->active(), $eventId);
+        $setup = $request->boolean('setup');
 
         if (! $event->docusealTemplate) {
-            return redirect(path_with_query("/events/{$event->id}/documents", ['setup' => $request->query('setup')]));
+            return to_route('events.documents.edit', ['event' => $event, 'setup' => $setup ?: null]);
         }
 
-        $builderToken = DocusealUtils::builderToken(current_account(), $event->docusealTemplate);
-        $sharedWith = $event->docusealTemplate->events()->active()->whereKeyNot($event->id)->orderBy('starts_on')
-            ->pluck('name');
-
-        return view('event_fields.show', compact('event', 'builderToken', 'sharedWith'));
+        return view('events.fields', [
+            'event' => $event,
+            'setup' => $setup,
+            'sharedWith' => $event->docusealTemplate->events()->active()
+                ->whereKeyNot($event)
+                ->orderBy('starts_on')
+                ->pluck('name'),
+        ]);
     }
 }

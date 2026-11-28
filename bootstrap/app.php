@@ -1,16 +1,10 @@
 <?php
 
-use App\Exceptions\DocusealApiError;
-use App\Http\Middleware\AuthenticateAccount;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Docuseal\ApiException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
-use Illuminate\Foundation\Http\Middleware\TrimStrings;
-use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpKernel\Exception\HttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,28 +13,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->remove([TrimStrings::class, ConvertEmptyStringsToNull::class]);
         $middleware->trustProxies(at: '*');
-        $middleware->alias(['account' => AuthenticateAccount::class]);
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn () => route('events.index'));
+        $middleware->validateCsrfTokens(except: ['docuseal-webhooks']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->report(function (DocusealApiError $e) {
-            Log::error('DocuSeal request failed: '.$e->getMessage());
-        })->stop();
+        $exceptions->render(fn (ApiException $e) => back()->with('error', $e->getStatusCode() === 422
+            ? json_decode($e->getResponseBody(), true)['error'] ?? 'DocuSeal could not process this document.'
+            : 'We could not reach the document service. Please try again.'));
 
-        $exceptions->render(function (DocusealApiError $e) {
-            return redirect_back_or('/')->with('alert', 'We could not reach the document service. Please try again.');
-        });
-
-        $exceptions->render(function (HttpException $e) {
-            if ($e->getStatusCode() === 419) {
-                return redirect_back_or('/session/new')->with('alert', 'This page has expired. Please try again.');
-            }
-        });
-
-        $exceptions->render(function (NotFoundHttpException $e) {
-            if ($e->getPrevious() instanceof ModelNotFoundException) {
-                return response()->view('not_found.show', status: 404);
-            }
-        });
+        $exceptions->respond(fn (Response $response) => $response->getStatusCode() === 419
+            ? redirect()->back(fallback: route('login'))->with('error', 'This page has expired. Please try again.')
+            : $response);
     })->create();

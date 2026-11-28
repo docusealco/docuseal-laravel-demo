@@ -2,22 +2,24 @@
 
 namespace App\Models;
 
-use App\Support\Base58;
-use Illuminate\Database\Eloquent\Builder;
+use App\Enums\EventKind;
+use App\Models\Concerns\Archivable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Event extends Model
 {
-    const KINDS = ['meeting' => 'Meeting', 'conference' => 'Conference', 'sport' => 'Sports event'];
+    use Archivable;
 
-    protected $casts = ['starts_on' => 'date', 'archived_at' => 'datetime'];
+    protected $perPage = 10;
 
-    public function __construct(array $attributes = [])
+    protected static function booted(): void
     {
-        $this->attributes['slug'] = Base58::generate(14);
-
-        parent::__construct($attributes);
+        static::creating(function (Event $event) {
+            $event->slug ??= Str::random(14);
+        });
     }
 
     public function account(): BelongsTo
@@ -35,48 +37,21 @@ class Event extends Model
         return $this->hasMany(Attendee::class);
     }
 
-    public function scopeActive(Builder $query): void
+    public function isPast(): bool
     {
-        $query->whereNull('archived_at');
+        return $this->starts_on->isBefore(today());
     }
 
-    public function scopeArchived(Builder $query): void
+    public function isRegistrationOpen(): bool
     {
-        $query->whereNotNull('archived_at');
+        return $this->docuseal_template_id !== null && ! $this->isPast();
     }
 
-    public function kindLabel(): ?string
+    protected function casts(): array
     {
-        return self::KINDS[$this->kind] ?? null;
-    }
-
-    public function registrationOpen(): bool
-    {
-        return $this->docusealTemplate !== null && $this->starts_on >= today();
-    }
-
-    public function startsOnChanged(): bool
-    {
-        return $this->getOriginal('starts_on')?->toDateString() !== $this->starts_on?->toDateString();
-    }
-
-    public function validate(): bool
-    {
-        $this->errors = [];
-
-        if (blank($this->name)) {
-            $this->errors[] = "Name can't be blank";
-        }
-        if ($this->starts_on === null) {
-            $this->errors[] = "Date can't be blank";
-        }
-        if (! array_key_exists((string) $this->kind, self::KINDS)) {
-            $this->errors[] = 'Kind is not included in the list';
-        }
-        if ($this->startsOnChanged() && ($this->starts_on === null || $this->starts_on < today())) {
-            $this->errors[] = "Date can't be in the past";
-        }
-
-        return ! $this->errors;
+        return [
+            'kind' => EventKind::class,
+            'starts_on' => 'date',
+        ];
     }
 }

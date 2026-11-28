@@ -1,0 +1,14 @@
+@props(['event'])
+<div class="grid grid-cols-2 gap-2 sm:flex">
+  <input type="text" readonly value="{{ route('join.show', $event) }}" class="col-span-2 block h-11 w-full min-w-0 rounded-md border border-neutral-500 px-3.5 font-mono text-sm placeholder:text-neutral-500 focus:border-black focus:ring-1 focus:ring-black focus:outline-none">
+  <clipboard-copy class="block" data-text="{{ route('join.show', $event) }}">
+    <button type="button" class="group inline-grid h-11 w-full cursor-pointer items-center justify-items-center rounded-md border border-neutral-500 bg-white px-5 text-base font-medium hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+      <span class="col-start-1 row-start-1 inline-flex items-center gap-2 group-data-copied:invisible"><x-icon.copy class="size-4 shrink-0" />Copy</span>
+      <span class="invisible col-start-1 row-start-1 inline-flex items-center gap-2 group-data-copied:visible"><x-icon.check class="size-4 shrink-0" />Copied</span>
+    </button>
+  </clipboard-copy>
+  <a target="_blank" rel="noopener" class="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-neutral-500 bg-white px-5 text-base font-medium hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="{{ route('join.show', $event) }}">
+    Open
+    <x-icon.external-link class="size-4 shrink-0" />
+  </a>
+</div>

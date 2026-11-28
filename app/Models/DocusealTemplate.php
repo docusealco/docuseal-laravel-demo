@@ -2,22 +2,18 @@
 
 namespace App\Models;
 
-use App\Support\Base58;
+use App\Models\Concerns\Archivable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DocusealTemplate extends Model
 {
-    protected $casts = ['reusable' => 'boolean', 'archived_at' => 'datetime'];
+    use Archivable;
 
-    public function __construct(array $attributes = [])
-    {
-        $this->attributes['external_id'] = Base58::generate(14);
-
-        parent::__construct($attributes);
-    }
+    protected $perPage = 10;
 
     public function account(): BelongsTo
     {
@@ -39,27 +35,17 @@ class DocusealTemplate extends Model
         return $this->hasMany(Event::class);
     }
 
-    public function scopeActive(Builder $query): void
-    {
-        $query->whereNull('archived_at');
-    }
-
-    public function scopeArchived(Builder $query): void
-    {
-        $query->whereNotNull('archived_at');
-    }
-
-    public function scopeReusable(Builder $query): void
+    #[Scope]
+    protected function reusable(Builder $query): void
     {
         $query->where('reusable', true);
     }
 
-    // Stored as a JSON array in a text column, in the same form Rails `serialize :roles, coder: JSON` writes.
-    protected function roles(): Attribute
+    protected function casts(): array
     {
-        return Attribute::make(
-            get: fn (?string $value) => json_decode($value ?? '[]', true),
-            set: fn (array $value) => json_encode(array_values($value), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        );
+        return [
+            'reusable' => 'boolean',
+            'roles' => 'array',
+        ];
     }
 }

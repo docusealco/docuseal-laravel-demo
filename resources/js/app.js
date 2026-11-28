@@ -1,8 +1,8 @@
-import ClipboardCopy from './elements/clipboard_copy'
-import DownloadButton from './elements/download_button'
-import EmbedLoading from './elements/embed_loading'
-import FieldsRequired from './elements/fields_required'
-import SyncTemplate from './elements/sync_template'
+import ClipboardCopy from './elements/clipboard-copy'
+import DownloadButton from './elements/download-button'
+import EmbedLoading from './elements/embed-loading'
+import FieldsRequired from './elements/fields-required'
+import SyncTemplate from './elements/sync-template'
 
 window.customElements.define('clipboard-copy', ClipboardCopy)
 window.customElements.define('download-button', DownloadButton)
@@ -11,13 +11,7 @@ window.customElements.define('fields-required', FieldsRequired)
 window.customElements.define('sync-template', SyncTemplate)
 
 document.addEventListener('submit', (e) => {
-  const message = e.target.dataset.confirm
-
-  if (message && !window.confirm(message)) {
-    e.preventDefault()
-  } else if (e.submitter) {
-    e.submitter.disabled = true
-  }
+  if (!e.defaultPrevented && e.submitter) e.submitter.disabled = true
 })
 
 window.addEventListener('pageshow', (e) => {

@@ -34,6 +34,7 @@ Blade, Tailwind CSS v4 built by Vite and a few custom elements. DocuSeal is call
 cp .env.example .env    # fill in the database URL and the DocuSeal settings
 composer setup          # installs PHP and JS packages, generates APP_KEY, builds the assets
 php artisan migrate     # creates the tables
+php artisan db:seed     # optional: adds three demo accounts (password: `password`)
 composer dev            # http://localhost:8000
 ```
 
@@ -42,7 +43,7 @@ another port.
 
 The app needs the [webhook](#webhook) to work correctly: without it documents never change their status. On your machine that means running a tunnel.
 
-The database starts empty: the first visit opens the sign-up page. PHP limits uploads to 2 MB by default; raise
+Without the seed the database starts empty: the first visit opens the sign-up page. PHP limits uploads to 2 MB by default; raise
 `upload_max_filesize` and `post_max_size` in `php.ini` to upload larger PDFs.
 
 ## Configuration
@@ -62,7 +63,7 @@ The database starts empty: the first visit opens the sign-up page. PHP limits up
 | EU | `docuseal.eu` | https://console.docuseal.eu/api |
 | On-Premises | `docuseal.yourdomain.com` | `https://docuseal.yourdomain.com/settings/api` |
 
-The API URL and the embed script and form URLs are derived from `DOCUSEAL_HOST` (`app/DocusealUtils.php`).
+The API URL and the embed script and form URLs are derived from `DOCUSEAL_HOST` (`app/Services/Docuseal.php`).
 
 ### Webhook
 
@@ -71,7 +72,7 @@ document, or that it expired.
 
 In the DocuSeal console add a webhook for the `form.viewed`, `form.started`, `form.completed`, `form.declined` and
 `submission.expired` events with the URL
-`https://your-app.example.com/docuseal_webhooks` and a secret with the key `X-Webhook-Secret` and the value of
+`https://your-app.example.com/docuseal-webhooks` and a secret with the key `X-Webhook-Secret` and the value of
 `DOCUSEAL_WEBHOOK_SECRET`.
 
 ## Documentation

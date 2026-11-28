@@ -2,15 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\SigningStatus;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DocusealSubmission extends Model
 {
-    const STATUSES = ['declined', 'awaiting', 'opened', 'started', 'completed'];
-
-    protected $casts = ['completed_at' => 'datetime', 'expired_at' => 'datetime'];
-
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
@@ -26,25 +25,35 @@ class DocusealSubmission extends Model
         return $this->hasMany(DocusealSubmitter::class);
     }
 
-    public function completed(): bool
+    public function isCompleted(): bool
     {
         return $this->completed_at !== null;
     }
 
-    public function expired(): bool
+    public function isExpired(): bool
     {
-        return $this->expired_at !== null && ! $this->completed();
+        return $this->expired_at !== null && ! $this->isCompleted();
     }
 
-    public function status(): ?string
+    protected function status(): Attribute
     {
-        if ($this->expired()) {
-            return 'expired';
-        }
+        return Attribute::get(function () {
+            if ($this->isExpired()) {
+                return SigningStatus::Expired;
+            }
 
-        return $this->docusealSubmitters
-            ->map(fn (DocusealSubmitter $submitter) => $submitter->status())
-            ->sortBy(fn (string $status) => array_search($status, self::STATUSES))
-            ->first();
+            return $this->docusealSubmitters
+                ->map(fn (DocusealSubmitter $submitter) => $submitter->status)
+                ->sortBy(fn (SigningStatus $status) => $status->rank())
+                ->first() ?? SigningStatus::Awaiting;
+        });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'completed_at' => 'datetime',
+            'expired_at' => 'datetime',
+        ];
     }
 }

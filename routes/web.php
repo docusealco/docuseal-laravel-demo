@@ -1,70 +1,78 @@
 <?php
 
-use App\Http\Controllers\AccountsController;
-use App\Http\Controllers\DocumentAuditLogsController;
-use App\Http\Controllers\DocumentDownloadsController;
-use App\Http\Controllers\DocumentsController;
-use App\Http\Controllers\DocusealWebhooksController;
-use App\Http\Controllers\EventDocumentsController;
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\DocumentAuditLogController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\DocusealWebhookController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventDocumentController;
 use App\Http\Controllers\EventFieldsController;
 use App\Http\Controllers\EventShareController;
-use App\Http\Controllers\EventsController;
+use App\Http\Controllers\EventTemplateController;
 use App\Http\Controllers\JoinController;
-use App\Http\Controllers\SessionsController;
+use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SignController;
-use App\Http\Controllers\SignDownloadsController;
-use App\Http\Controllers\TemplatePreviewsController;
-use App\Http\Controllers\TemplatesController;
+use App\Http\Controllers\SignDownloadController;
+use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\TemplateDocumentController;
+use App\Http\Controllers\TemplatePreviewController;
+use App\Http\Middleware\VerifyDocusealWebhook;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/session/new', [SessionsController::class, 'new']);
-Route::post('/session', [SessionsController::class, 'create']);
+Route::get('/login', [SessionController::class, 'create'])->middleware('guest')->name('login');
+Route::post('/login', [SessionController::class, 'store'])->name('login.store');
 
-Route::get('/accounts/new', [AccountsController::class, 'new']);
-Route::post('/accounts', [AccountsController::class, 'create']);
+Route::get('/register', [AccountController::class, 'create'])->name('register');
+Route::post('/register', [AccountController::class, 'store'])->name('register.store');
 
-Route::get('/join/{slug}', [JoinController::class, 'show']);
-Route::match(['put', 'patch'], '/join/{slug}', [JoinController::class, 'update']);
+Route::get('/join/{event:slug}', [JoinController::class, 'show'])->whereAlphaNumeric('event')->can('join', 'event')->name('join.show');
+Route::post('/join/{event:slug}', [JoinController::class, 'store'])->whereAlphaNumeric('event')->can('join', 'event')->name('join.store');
 
-Route::get('/sign/{slug}', [SignController::class, 'show']);
-Route::get('/sign/{slug}/download', [SignDownloadsController::class, 'show']);
+Route::get('/sign/{submitter:slug}', SignController::class)->name('sign.show');
+Route::get('/sign/{submitter:slug}/download', SignDownloadController::class)->name('sign.download');
 
-Route::post('/docuseal_webhooks', [DocusealWebhooksController::class, 'create'])->withoutMiddleware('web');
+Route::post('/docuseal-webhooks', DocusealWebhookController::class)
+    ->middleware(VerifyDocusealWebhook::class)
+    ->name('docuseal.webhook');
 
-Route::middleware('account')->group(function () {
-    Route::get('/', [EventsController::class, 'index']);
+Route::middleware('auth')->group(function () {
+    Route::get('/', [EventController::class, 'index'])->name('events.index');
 
-    Route::delete('/session', [SessionsController::class, 'destroy']);
+    Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 
-    Route::get('/events', [EventsController::class, 'index']);
-    Route::post('/events', [EventsController::class, 'create']);
-    Route::get('/events/new', [EventsController::class, 'new']);
-    Route::get('/events/{id}/edit', [EventsController::class, 'edit']);
-    Route::get('/events/{id}', [EventsController::class, 'show']);
-    Route::match(['put', 'patch'], '/events/{id}', [EventsController::class, 'update']);
-    Route::delete('/events/{id}', [EventsController::class, 'destroy']);
+    Route::resource('events', EventController::class)
+        ->except('index')
+        ->middlewareFor('show', 'can:view,event')
+        ->middlewareFor(['edit', 'update'], 'can:update,event')
+        ->middlewareFor('destroy', 'can:delete,event');
 
-    Route::get('/events/{event_id}/documents', [EventDocumentsController::class, 'show']);
-    Route::match(['put', 'patch'], '/events/{event_id}/documents', [EventDocumentsController::class, 'update']);
-    Route::get('/events/{event_id}/fields', [EventFieldsController::class, 'show']);
-    Route::get('/events/{event_id}/share', [EventShareController::class, 'show']);
+    Route::middleware('can:update,event')->group(function () {
+        Route::get('/events/{event}/documents', [EventDocumentController::class, 'edit'])->name('events.documents.edit');
+        Route::patch('/events/{event}/documents', [EventDocumentController::class, 'update'])->name('events.documents.update');
+        Route::post('/events/{event}/templates', [EventTemplateController::class, 'store'])->name('events.templates.store');
+        Route::get('/events/{event}/fields', EventFieldsController::class)->name('events.fields');
+        Route::get('/events/{event}/share', EventShareController::class)->name('events.share');
+    });
 
-    Route::get('/templates', [TemplatesController::class, 'index']);
-    Route::post('/templates', [TemplatesController::class, 'create']);
-    Route::get('/templates/new', [TemplatesController::class, 'new']);
-    Route::get('/templates/{id}/edit', [TemplatesController::class, 'edit']);
-    Route::get('/templates/{id}', [TemplatesController::class, 'show']);
-    Route::match(['put', 'patch'], '/templates/{id}', [TemplatesController::class, 'update']);
-    Route::delete('/templates/{id}', [TemplatesController::class, 'destroy']);
-    Route::get('/templates/{template_id}/preview', [TemplatePreviewsController::class, 'show']);
+    Route::resource('templates', TemplateController::class)
+        ->middlewareFor('show', 'can:view,template')
+        ->middlewareFor(['edit', 'update'], 'can:update,template')
+        ->middlewareFor('destroy', 'can:delete,template');
 
-    Route::get('/documents', [DocumentsController::class, 'index']);
-    Route::post('/documents', [DocumentsController::class, 'create']);
-    Route::get('/documents/new', [DocumentsController::class, 'new']);
-    Route::get('/documents/{id}/edit', [DocumentsController::class, 'edit']);
-    Route::get('/documents/{id}', [DocumentsController::class, 'show']);
-    Route::match(['put', 'patch'], '/documents/{id}', [DocumentsController::class, 'update']);
-    Route::delete('/documents/{id}', [DocumentsController::class, 'destroy']);
-    Route::get('/documents/{document_id}/download', [DocumentDownloadsController::class, 'show']);
-    Route::get('/documents/{document_id}/audit_log', [DocumentAuditLogsController::class, 'show']);
+    Route::middleware('can:view,template')->group(function () {
+        Route::get('/templates/{template}/preview', TemplatePreviewController::class)->name('templates.preview');
+        Route::get('/templates/{template}/documents/create', [TemplateDocumentController::class, 'create'])->name('templates.documents.create');
+        Route::post('/templates/{template}/documents', [TemplateDocumentController::class, 'store'])->name('templates.documents.store');
+    });
+
+    Route::resource('documents', DocumentController::class)
+        ->middlewareFor('show', 'can:view,document')
+        ->middlewareFor(['edit', 'update'], 'can:update,document')
+        ->middlewareFor('destroy', 'can:delete,document');
+
+    Route::middleware('can:view,document')->group(function () {
+        Route::get('/documents/{document}/download', DocumentDownloadController::class)->name('documents.download');
+        Route::get('/documents/{document}/audit-log', DocumentAuditLogController::class)->name('documents.audit-log');
+    });
 });

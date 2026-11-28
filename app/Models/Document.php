@@ -2,14 +2,20 @@
 
 namespace App\Models;
 
-use Carbon\CarbonInterface;
+use App\Enums\SigningStatus;
+use App\Models\Concerns\Archivable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Collection;
 
 class Document extends Model
 {
-    protected $casts = ['archived_at' => 'datetime'];
+    use Archivable;
+
+    protected $perPage = 10;
 
     public function account(): BelongsTo
     {
@@ -31,48 +37,44 @@ class Document extends Model
         return $this->belongsTo(Attendee::class);
     }
 
-    public function scopeActive(Builder $query): void
-    {
-        $query->whereNull('archived_at');
-    }
-
-    public function scopeArchived(Builder $query): void
-    {
-        $query->whereNotNull('archived_at');
-    }
-
-    public function scopeDraft(Builder $query): void
+    #[Scope]
+    protected function draft(Builder $query): void
     {
         $query->whereNull('docuseal_submission_id');
     }
 
-    public function draft(): bool
+    public function isDraft(): bool
     {
         return $this->docuseal_submission_id === null;
     }
 
-    public function status(): string
+    public function isCompleted(): bool
     {
-        return $this->draft() ? 'draft' : $this->docusealSubmission->status();
+        return (bool) $this->docusealSubmission?->isCompleted();
     }
 
-    public function docusealSubmitters(): Collection
+    public function isExpired(): bool
     {
-        return $this->draft() ? collect() : $this->docusealSubmission->docusealSubmitters;
+        return (bool) $this->docusealSubmission?->isExpired();
     }
 
-    public function completed(): bool
+    public function isViewable(): bool
     {
-        return (bool) $this->docusealSubmission?->completed();
+        return ! $this->isArchived() || $this->isCompleted();
     }
 
-    public function expired(): bool
+    protected function status(): Attribute
     {
-        return (bool) $this->docusealSubmission?->expired();
+        return Attribute::get(fn () => $this->docusealSubmission?->status ?? SigningStatus::Draft);
     }
 
-    public function completedAt(): ?CarbonInterface
+    protected function submitters(): Attribute
     {
-        return $this->docusealSubmission?->completed_at;
+        return Attribute::get(fn () => $this->docusealSubmission?->docusealSubmitters ?? new Collection);
+    }
+
+    protected function completedAt(): Attribute
+    {
+        return Attribute::get(fn () => $this->docusealSubmission?->completed_at);
     }
 }

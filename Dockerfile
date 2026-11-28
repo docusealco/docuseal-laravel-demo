@@ -31,6 +31,7 @@ COPY app ./app
 COPY bootstrap ./bootstrap
 COPY config ./config
 COPY database ./database
+COPY lang ./lang
 COPY public ./public
 COPY resources ./resources
 COPY routes ./routes
@@ -40,5 +41,5 @@ COPY --from=assets /app/public/build ./public/build
 
 RUN composer dump-autoload --optimize --no-dev
 
-EXPOSE 3000
-CMD ["sh", "-c", "php artisan migrate --force && exec frankenphp php-server --listen :3000 --root public/"]
+EXPOSE 8000
+CMD ["sh", "-c", "php artisan migrate --force && exec frankenphp php-server --listen :8000 --root public/"]

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4fe61e4bf41011c428af5e46a5e91629",
+    "content-hash": "82b0b98adbb4fc2b6757189096b63bcb",
     "packages": [
         {
             "name": "brick/math",
@@ -382,16 +382,16 @@
         },
         {
             "name": "docusealco/docuseal-php",
-            "version": "1.0.7",
+            "version": "1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/docusealco/docuseal-php.git",
-                "reference": "59bdaa7bb148b1190b8817df60c065e62af80245"
+                "reference": "116ee87b4b74fc9fb924484428f6dfe539ba6265"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/docusealco/docuseal-php/zipball/59bdaa7bb148b1190b8817df60c065e62af80245",
-                "reference": "59bdaa7bb148b1190b8817df60c065e62af80245",
+                "url": "https://api.github.com/repos/docusealco/docuseal-php/zipball/116ee87b4b74fc9fb924484428f6dfe539ba6265",
+                "reference": "116ee87b4b74fc9fb924484428f6dfe539ba6265",
                 "shasum": ""
             },
             "type": "library",
@@ -412,9 +412,10 @@
             "description": "PHP bindings for DocuSeal API",
             "support": {
                 "issues": "https://github.com/docusealco/docuseal-php/issues",
-                "source": "https://github.com/docusealco/docuseal-php/tree/1.0.7"
+                "source": "https://github.com/docusealco/docuseal-php/tree/1.1.0"
             },
-            "time": "2026-08-25T13:24:56+00:00"
+            "time": "2026-11-28T08:29:45+00:00",
+            "published-time": "2026-11-28T08:31:22+00:00"
         },
         {
             "name": "dragonmantank/cron-expression",
@@ -6251,5 +6252,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }

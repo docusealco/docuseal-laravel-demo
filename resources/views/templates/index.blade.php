@@ -1,23 +1,22 @@
-@extends('layouts.application')
-@section('content')
+<x-layout>
 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
   <div>
     <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Templates</h1>
     <p class="mt-1 text-base text-neutral-500">Waivers and agreements uploaded by this account. Attach a template to events, or use it to send a document to its signers.</p>
   </div>
-  <a class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="/templates/new">
-    {{ svg_icon('plus', 'size-4 shrink-0') }}
+  <a class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="{{ route('templates.create') }}">
+    <x-icon.plus class="size-4 shrink-0" />
     New template
   </a>
 </div>
-@include('shared.archive_tabs', ['path' => '/templates', 'counts' => $counts])
-@if ($templates->isEmpty() && request()->query('archived') !== null)
+<x-archive-tabs route="templates.index" :counts="$counts" :archived="$archived" />
+@if ($templates->isEmpty() && $archived)
   <div class="mt-3 rounded-xl border border-dashed border-neutral-300 p-12 text-center text-base text-neutral-500">No archived templates.</div>
 @elseif ($templates->isEmpty())
   <div class="mt-3 rounded-xl border border-dashed border-neutral-300 p-12 text-center">
-    {{ svg_icon('upload', 'mx-auto mb-3 size-8 text-neutral-500') }}
+    <x-icon.upload class="mx-auto mb-3 size-8 text-neutral-500" />
     <p class="text-base text-neutral-500">No templates yet.</p>
-    <a class="mt-4 inline-flex h-11 items-center justify-center rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="/templates/new">Upload your first template</a>
+    <a class="mt-4 inline-flex h-11 items-center justify-center rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="{{ route('templates.create') }}">Upload your first template</a>
   </div>
 @else
   <div class="mt-3 rounded-xl border border-neutral-200 md:overflow-x-auto">
@@ -36,32 +35,32 @@
               @if ($template->archived_at)
                 {{ $template->name }}
               @else
-                <a class="after:absolute after:inset-0" href="/templates/{{ $template->id }}">{{ $template->name }}</a>
+                <a class="after:absolute after:inset-0" href="{{ route('templates.show', $template) }}">{{ $template->name }}</a>
               @endif
             </td>
             <td class="mt-2 block text-sm text-neutral-500 md:mt-0 md:table-cell md:px-6 md:py-4 md:text-base">
-              <span class="md:hidden">Created:</span> {{ l_date($template->created_at, 'long') }}
+              <span class="md:hidden">Created:</span> {{ $template->created_at->format('F d, Y') }}
             </td>
             <td class="mt-3 block md:mt-0 md:table-cell md:px-6 md:py-4">
               <div class="relative z-10 flex gap-2 w-fit md:ml-auto">
                 @if ($template->archived_at)
-                  <span class="text-sm whitespace-nowrap text-neutral-500">Archived {{ l_date($template->archived_at, 'long') }}</span>
+                  <span class="text-sm whitespace-nowrap text-neutral-500">Archived {{ $template->archived_at->format('F d, Y') }}</span>
                 @else
-                  <form data-confirm="Archive this template? It can no longer be used for new documents or events. Documents already sent stay in Documents." class="button_to" method="post" action="/templates/{{ $template->id }}">
-                    <input type="hidden" name="_method" value="delete">
+                  <form onsubmit="return confirm('Archive this template? It can no longer be used for new documents or events. Documents already sent stay in Documents.')" method="post" action="{{ route('templates.destroy', $template) }}">
+                    @method('DELETE')
                     <button class="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-neutral-500 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-wait disabled:opacity-60 md:h-9" type="submit">
-                      @include('shared.spinner')
-                      {{ svg_icon('archive', 'size-4 shrink-0 group-disabled:hidden') }}
+                      <x-spinner />
+                      <x-icon.archive class="size-4 shrink-0 group-disabled:hidden" />
                       Archive
                     </button>
                     @csrf
                   </form>
-                  <a class="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-500 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="/templates/{{ $template->id }}/edit">
-                    {{ svg_icon('pencil', 'size-4 shrink-0') }}
+                  <a class="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-500 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="{{ route('templates.edit', $template) }}">
+                    <x-icon.pencil class="size-4 shrink-0" />
                     Edit
                   </a>
-                  <a class="inline-flex gap-2 h-10 items-center rounded-md bg-black px-3 text-sm font-medium whitespace-nowrap text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="/documents/new?template_id={{ $template->id }}">
-                    {{ svg_icon('plus', 'size-4 shrink-0') }}
+                  <a class="inline-flex gap-2 h-10 items-center rounded-md bg-black px-3 text-sm font-medium whitespace-nowrap text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="{{ route('templates.documents.create', $template) }}">
+                    <x-icon.plus class="size-4 shrink-0" />
                     Use
                   </a>
                 @endif
@@ -73,5 +72,5 @@
     </table>
   </div>
 @endif
-@include('shared.pagination', ['pagination' => $pagination])
-@endsection
+{{ $templates->links() }}
+</x-layout>

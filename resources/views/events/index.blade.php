@@ -1,24 +1,22 @@
-@extends('layouts.application')
-@section('content')
+<x-layout>
 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
   <div>
     <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Events</h1>
     <p class="mt-1 text-base text-neutral-500">Create an event, attach waivers and agreements, and share the registration link.</p>
   </div>
-  <a class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="/events/new">
-    {{ svg_icon('plus', 'size-4 shrink-0') }}
+  <a class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="{{ route('events.create') }}">
+    <x-icon.plus class="size-4 shrink-0" />
     New event
   </a>
 </div>
-{{-- Rails resolves the events index to the root route, so the tab links point at "/". --}}
-@include('shared.archive_tabs', ['path' => '/', 'counts' => $counts])
-@if ($events->isEmpty() && request()->query('archived') !== null)
+<x-archive-tabs route="events.index" :counts="$counts" :archived="$archived" />
+@if ($events->isEmpty() && $archived)
   <div class="mt-3 rounded-xl border border-dashed border-neutral-300 p-12 text-center text-base text-neutral-500">No archived events.</div>
 @elseif ($events->isEmpty())
   <div class="mt-3 rounded-xl border border-dashed border-neutral-300 p-12 text-center">
-    {{ svg_icon('calendar_event', 'mx-auto mb-3 size-8 text-neutral-500') }}
+    <x-icon.calendar-event class="mx-auto mb-3 size-8 text-neutral-500" />
     <p class="text-base text-neutral-500">No events yet.</p>
-    <a class="mt-4 inline-flex h-11 items-center justify-center rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="/events/new">Create your first event</a>
+    <a class="mt-4 inline-flex h-11 items-center justify-center rounded-md bg-black px-5 text-base font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" href="{{ route('events.create') }}">Create your first event</a>
   </div>
 @else
   <div class="mt-3 rounded-xl border border-neutral-200 md:overflow-x-auto">
@@ -35,31 +33,31 @@
         @foreach ($events as $event)
           <tr class="relative block p-4 hover:bg-neutral-50 md:table-row md:p-0">
             <td class="block md:table-cell md:min-w-56 md:px-6 md:py-4">
-              <a class="font-medium after:absolute after:inset-0" href="/events/{{ $event->id }}">{{ $event->name }}</a>
-              <p class="text-sm text-neutral-500">{{ $event->kindLabel() }} &middot; {{ l_date($event->starts_on, 'long') }}</p>
+              <a class="font-medium after:absolute after:inset-0" href="{{ route('events.show', $event) }}">{{ $event->name }}</a>
+              <p class="text-sm text-neutral-500">{{ $event->kind->label() }} &middot; {{ $event->starts_on->format('F d, Y') }}</p>
             </td>
             <td class="mt-2 block text-sm text-neutral-500 md:mt-0 md:table-cell md:px-6 md:py-4 md:text-base">
               <span class="md:hidden">Documents:</span> {{ $event->docusealTemplate?->name ?? 'None' }}
             </td>
             <td class="block text-sm tabular-nums text-neutral-500 md:table-cell md:px-6 md:py-4 md:text-right md:text-base">
-              <span class="md:hidden">Signed:</span> {{ $signedCounts[$event->id] ?? 0 }} / {{ $registeredCounts[$event->id] ?? 0 }}
+              <span class="md:hidden">Signed:</span> {{ $event->signed_attendees_count }} / {{ $event->attendees_count }}
             </td>
             <td class="mt-3 block md:mt-0 md:table-cell md:px-6 md:py-4">
               <div class="relative z-10 flex flex-wrap gap-2 md:flex-nowrap w-fit md:ml-auto">
                 @if ($event->archived_at)
-                  <span class="mr-3 inline-flex items-center text-sm whitespace-nowrap text-neutral-500">Archived {{ l_date($event->archived_at, 'short') }}</span>
-                  <a class="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-500 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="/events/{{ $event->id }}">
-                    {{ svg_icon('eye', 'size-4 shrink-0') }}
+                  <span class="mr-3 inline-flex items-center text-sm whitespace-nowrap text-neutral-500">Archived {{ $event->archived_at->format('M d') }}</span>
+                  <a class="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-500 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="{{ route('events.show', $event) }}">
+                    <x-icon.eye class="size-4 shrink-0" />
                     View
                   </a>
                 @else
                   @if ($event->docusealTemplate)
-                    <a target="_blank" rel="noopener" class="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-500 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="/join/{{ $event->slug }}">
+                    <a target="_blank" rel="noopener" class="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-500 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="{{ route('join.show', $event) }}">
                       Registration page
-                      {{ svg_icon('external_link', 'size-4 shrink-0') }}
+                      <x-icon.external-link class="size-4 shrink-0" />
                     </a>
                   @endif
-                  <a class="inline-flex h-10 items-center rounded-md bg-black px-3 text-sm font-medium whitespace-nowrap text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="/events/{{ $event->id }}">Manage</a>
+                  <a class="inline-flex h-10 items-center rounded-md bg-black px-3 text-sm font-medium whitespace-nowrap text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:h-9" href="{{ route('events.show', $event) }}">Manage</a>
                 @endif
               </div>
             </td>
@@ -69,7 +67,7 @@
     </table>
   </div>
 @endif
-@include('shared.pagination', ['pagination' => $pagination])
+{{ $events->links() }}
 <section class="mt-10 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-base text-neutral-700 sm:p-6">
   <h2 class="text-lg font-semibold tracking-tight text-neutral-950">About this demo</h2>
   <p class="mt-2">
@@ -84,4 +82,4 @@
     <a target="_blank" rel="noopener" class="text-neutral-950 underline underline-offset-4" href="https://www.docuseal.com/docs">Read the docs</a> to see how the API and the embedded builder and signing form fit into your product.
   </p>
 </section>
-@endsection
+</x-layout>

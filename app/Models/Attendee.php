@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
-use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Attendee extends Model
 {
+    protected $perPage = 10;
+
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
@@ -29,48 +34,14 @@ class Attendee extends Model
         return $this->hasOne(Document::class);
     }
 
-    public function slug(): string
+    #[Scope]
+    protected function signed(Builder $query): void
     {
-        return $this->docusealSubmitter->slug;
-    }
-
-    public function status(): string
-    {
-        return $this->docusealSubmitter->status();
-    }
-
-    public function completed(): bool
-    {
-        return $this->docusealSubmitter->completed();
-    }
-
-    public function completedAt(): ?CarbonInterface
-    {
-        return $this->docusealSubmitter->completed_at;
-    }
-
-    public function validate(): bool
-    {
-        $this->errors = [];
-
-        if (blank($this->name)) {
-            $this->errors[] = "Name can't be blank";
-        }
-        if (blank($this->email)) {
-            $this->errors[] = "Email can't be blank";
-        }
-        if (! preg_match(self::EMAIL_FORMAT, (string) $this->email)) {
-            $this->errors[] = 'Email is invalid';
-        }
-        if (self::where('event_id', $this->event_id)->where('email', $this->email)->whereKeyNot($this->id)->exists()) {
-            $this->errors[] = 'Email is already registered for this event';
-        }
-
-        return ! $this->errors;
+        $query->whereHas('docusealSubmitter', fn (Builder $query) => $query->whereNotNull('completed_at'));
     }
 
     protected function email(): Attribute
     {
-        return Attribute::make(set: fn (?string $value) => $value === null ? null : mb_strtolower(trim($value)));
+        return Attribute::set(fn (string $value) => Str::lower($value));
     }
 }

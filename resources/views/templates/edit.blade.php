@@ -1,11 +1,3 @@
-@extends('layouts.application')
-@section('title', $template->name)
-@section('full_width', '1')
-@section('builder', '1')
-@section('fixed_height', '1')
-@section('head')
-  <script src="{{ \App\DocusealUtils::builderScriptUrl() }}"></script>
-@endsection
-@section('content')
-@include('shared.builder', ['token' => $builderToken, 'template' => $template, 'title' => true, 'revisions' => true, 'autosave' => false, 'redirectUrl' => '/templates', 'customButton' => ['title' => 'Preview', 'url' => "/templates/{$template->id}/preview"]])
-@endsection
+<x-layout :title="$template->name" embed="builder">
+<x-docuseal-builder :template="$template" with-title with-revisions :autosave="false" :redirect-url="route('templates.index')" custom-button-title="Preview" :custom-button-url="route('templates.preview', $template)" />
+</x-layout>

@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
 class EventShareController extends Controller
 {
-    public function show(string $eventId)
+    public function __invoke(Event $event): View|RedirectResponse
     {
-        $event = $this->find(current_account()->events()->active(), $eventId);
-
         if (! $event->docusealTemplate) {
-            return redirect("/events/{$event->id}/documents?setup=true");
+            return to_route('events.documents.edit', ['event' => $event, 'setup' => true]);
         }
 
-        return view('event_share.show', compact('event'));
+        return view('events.share', ['event' => $event]);
     }
 }
