@@ -42,4 +42,5 @@ COPY --from=assets /app/public/build ./public/build
 RUN composer dump-autoload --optimize --no-dev
 
 EXPOSE 8000
+HEALTHCHECK CMD curl -f http://localhost:8000/up || exit 1
 CMD ["sh", "-c", "php artisan migrate --force && exec frankenphp php-server --listen :8000 --root public/"]

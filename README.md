@@ -46,6 +46,18 @@ The app needs the [webhook](#webhook) to work correctly: without it documents ne
 Without the seed the database starts empty: the first visit opens the sign-up page. PHP limits uploads to 2 MB by default; raise
 `upload_max_filesize` and `post_max_size` in `php.ini` to upload larger PDFs.
 
+### Docker
+
+```sh
+docker build -t esignature-laravel-demo .
+docker run --env-file .env -p 8000:8000 esignature-laravel-demo                     # applies the migrations, then starts
+docker run --env-file .env esignature-laravel-demo php artisan db:seed --force      # creates the demo accounts
+```
+
+`DATABASE_URL` must be reachable from inside the container. The image serves the app with FrankenPHP, allows
+uploads up to 50 MB and defaults to `APP_ENV=production` and `APP_DEBUG=false`; values in `.env` take precedence,
+so remove those two lines from it or set them the same way.
+
 ## Configuration
 
 | Variable | Description |
@@ -53,8 +65,8 @@ Without the seed the database starts empty: the first visit opens the sign-up pa
 | `DOCUSEAL_API_KEY` | API key from the DocuSeal console. Used for API calls and to sign the embed tokens (JWT, HS256) on the server |
 | `DOCUSEAL_USER_EMAIL` | Email of the DocuSeal user that owns the API key, sent as `user_email` in the builder token |
 | `DOCUSEAL_HOST` | DocuSeal domain, see below. Default: `docuseal.com` |
-| `DOCUSEAL_WEBHOOK_SECRET` | Value of the `X-Webhook-Secret` header sent with webhooks. Optional if `DOCUSEAL_WEBHOOK_HMAC_SECRET` is set |
-| `DOCUSEAL_WEBHOOK_HMAC_SECRET` | HMAC signing secret (`whsec_...`) used to verify the `X-Docuseal-Signature` header. Optional if `DOCUSEAL_WEBHOOK_SECRET` is set |
+| `DOCUSEAL_WEBHOOK_SECRET` | Optional. Value of the `X-Webhook-Secret` header sent with webhooks |
+| `DOCUSEAL_WEBHOOK_HMAC_SECRET` | Optional. HMAC signing secret (`whsec_...`) used to verify the `X-Docuseal-Signature` header |
 | `APP_KEY` | Secret that encrypts the session cookie. Generate one with `php artisan key:generate` |
 | `DATABASE_URL` | PostgreSQL connection URL |
 
