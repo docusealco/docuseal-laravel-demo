@@ -44,25 +44,10 @@ php artisan db:seed     # optional: adds three demo accounts (password: `passwor
 composer dev            # http://localhost:8000
 ```
 
-`composer dev` runs `php artisan serve` together with the Vite dev server. Set `SERVER_PORT` in `.env` to use
-another port.
-
 The app needs the [webhook](#webhook) to work correctly: without it documents never change their status. On your machine that means running a tunnel.
 
-Without the seed the database starts empty: the first visit opens the sign-up page. PHP limits uploads to 2 MB by default; raise
-`upload_max_filesize` and `post_max_size` in `php.ini` to upload larger PDFs.
-
-### Docker
-
-```sh
-docker build -t esignature-laravel-demo .
-docker run --env-file .env -p 8000:8000 esignature-laravel-demo                     # applies the migrations, then starts
-docker run --env-file .env esignature-laravel-demo php artisan db:seed --force      # creates the demo accounts
-```
-
-`DATABASE_URL` must be reachable from inside the container. The image serves the app with FrankenPHP, allows
-uploads up to 50 MB and defaults to `APP_ENV=production` and `APP_DEBUG=false`; values in `.env` take precedence,
-so remove those two lines from it or set them the same way.
+PHP limits uploads to 2 MB by default; raise `upload_max_filesize` and `post_max_size` in `php.ini` to upload
+larger PDFs.
 
 ## Configuration
 
